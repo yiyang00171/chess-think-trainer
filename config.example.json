@@ -1,0 +1,36 @@
+{
+  "player": {
+    "names": [
+      "Your Name",
+      "your_online_handle"
+    ],
+    "label": "You"
+  },
+  "engine": {
+    "command": "node",
+    "args": [
+      "{root}/engine/stockfish-19-lite-single.js"
+    ],
+    "hash": 64
+  },
+  "confirmEngine": null,
+  "confirm": {
+    "depth": 20,
+    "minGap": 2
+  },
+  "finders": {
+    "quiet-move": {
+      "screenDepth": 12,
+      "deepDepth": 18,
+      "screenGap": 1.8,
+      "gap": 3,
+      "decided": 6
+    }
+  },
+  "page": {
+    "title": "Think it through",
+    "keySource": "answer key (Stockfish, depth 18-20)",
+    "footerKey": "Answer keys: Stockfish at depth 18-20."
+  },
+  "dataDir": "data"
+}

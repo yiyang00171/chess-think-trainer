@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient coach
+   IDEA: an online analysis board: eval bar, green board, scoresheet, coach panel
+   PICTURE: the board with arrows and a playable engine line
+   COLOUR and TYPE: dark charcoal app shell, green/buff board, one red, one green; Libre Franklin
+   LAYOUT: eval bar + board left, coach panel right; eval strip below; stacks under 820px */
+:root{color-scheme:light dark;--bg:light-dark(#f1f0ed,#262421);--ink:light-dark(#1d1c1a,#e8e6e3);--mute:light-dark(#62605c,#a5a29d);--card:light-dark(#fff,#302e2b);--line:light-dark(#dad7d1,#3d3a36);--lt:#ebecd0;--dk:#739552;--best:#2e9e57;--bad:#d64541;--plan:#3a7bd5;--tens:#e08a1e;--accent:light-dark(#4e7a2f,#81b64c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,16px) 4px;max-width:1280px;margin:auto}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.1;margin:0 0 4px;text-wrap:balance;font-weight:800}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.ideas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.ideas span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+main{max-width:1280px;margin:auto;padding:12px max(4vw,16px) 24px;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:24px;align-items:start}
+.boardrow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+.evbar{position:relative;background:#403d39;border-radius:3px;overflow:hidden}
+.evbar i{position:absolute;left:0;right:0;bottom:0;background:#fff;transition:height .3s}
+.evbar b{position:absolute;left:0;right:0;font-size:10px;text-align:center;font-weight:600}
+#board{width:100%;aspect-ratio:1;display:block;border-radius:3px}
+.player{display:flex;justify-content:space-between;font-weight:600;font-size:15px;padding:6px 2px 6px 30px}
+.player small{color:var(--mute);font-weight:400}
+.nav{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;padding-left:30px}
+button{font:inherit;font-size:15px;min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#now{margin-left:auto;font-weight:600;font-size:15px;white-space:nowrap}
+.linebar{display:none;margin:8px 0 0 30px;padding:8px 12px;border-radius:8px;background:light-dark(#e8f3e9,#24382a);font-size:14px;align-items:center;gap:8px;flex-wrap:wrap}
+.linebar.show{display:flex}.linebar .sanline{flex:1 1 200px}
+.linebar .sanline span{padding:1px 3px;border-radius:3px}.linebar .sanline span.cur{background:var(--best);color:#fff}
+.panel{display:grid;gap:14px}
+.tabs h3{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.tabrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabrow button{font-size:14px;text-align:left;line-height:1.2;padding:6px 11px;border-left:4px solid var(--bad)}
+.tabrow.plan button{border-left-color:var(--plan)}
+.tabrow.tens button{border-left-color:var(--tens)}
+.note.tens{border-left-color:var(--tens)}
+.note.dec{border-left-color:#2e9e57}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:36px;padding:0 10px;font-size:14px;border-width:2px}
+.chips .ok{border-color:#2e9e57}.chips .miss{border-color:#d64541}
+.alts{margin:6px 0 0;padding-left:18px;font-size:14px}
+.tfig{position:relative;height:120px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin-top:14px}
+.tfig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.note{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:10px;padding:14px 16px}
+.note.plan{border-left-color:var(--plan)}
+.note h2{font-size:19px;margin:0 0 4px;line-height:1.25}
+.kind{font-size:12px;font-weight:600;color:var(--mute)}
+.note h4{font-size:14px;margin:12px 0 2px}
+.note p{margin:2px 0 6px}
+.evline{font-size:14px;color:var(--mute)}
+.thx{margin:4px 0 8px;font-size:15px}.thx button{min-height:32px;padding:0 10px;font-size:13px;margin-left:6px}.thnote{font-size:13px;color:var(--mute)}
+.rule{background:light-dark(#f6f5f0,#2a2825);border-radius:8px;padding:8px 10px;margin-top:10px}
+.lbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.lbtns button{font-size:14px;border-color:var(--best);color:var(--best)}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:260px;overflow:auto}
+.sheet table{border-collapse:collapse;width:100%;font-size:15px}
+.sheet td{padding:2px 6px;white-space:nowrap}.sheet td.n{color:var(--mute);text-align:right;width:2.5em}
+.mv{cursor:pointer;border-radius:4px;padding:1px 4px}.mv:hover{background:var(--line)}
+.mv.cur{background:var(--accent);color:#fff}
+.q{font-weight:800;color:var(--bad)}.mv.cur .q{color:inherit}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;vertical-align:middle}
+.evalband{max-width:1280px;margin:auto;padding:0 max(4vw,16px) 36px}
+.evalband h3{font-size:16px;margin:0 0 6px}
+.fig{position:relative;height:150px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.foot{font-size:13px;color:var(--mute);margin-top:8px}
+.boardcol{position:sticky;top:8px;align-self:start}
+#board{touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+#board.shake{animation:shk .35s}@keyframes shk{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.flash{animation:fl .9s forwards}@keyframes fl{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#board.shake,.flash{animation:none}.anim{transition:none!important}}
+.cta{background:#2e9e57;color:#fff;border-color:#2e9e57;font-weight:700}
+.lbtns button.cta{color:#fff}.cta.plan{background:#3a7bd5;border-color:#3a7bd5}.cta.viz{background:#c06a12;border-color:#c06a12}.tabrow.viz button{border-left-color:#c06a12}.cand{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;box-sizing:border-box}.cand.best{border-left:5px solid #2e9e57}.cand.mine{outline:2px solid #3a7bd5}.cand b{font-size:17px}.cand .ev{float:right;font-weight:700}.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}.opt.right{border-color:#2e9e57;background:light-dark(#e3f4e8,#24382a)}.opt.wrong{border-color:var(--bad);opacity:.6;text-decoration:line-through}.calc{background:light-dark(#f4f0e6,#35322c);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}.vline{font-size:18px;font-weight:700;margin:8px 0}
+.cta.wif{background:#7b4fd6;border-color:#7b4fd6}
+.tabrow.wifr button{border-left-color:#7b4fd6}
+.wlog{margin:8px 0;padding-left:0;list-style:none}.wlog li{margin:4px 0}.wlog li.rep{color:var(--mute)}
+.ctx{background:light-dark(#f1ecfb,#2a2340);border-radius:6px;padding:8px 10px;margin:0 0 8px}
+.big{font-size:19px;line-height:1.35;margin:2px 0 4px}.tip{font-size:13px;color:var(--mute);margin:2px 0}
+.boardtip{margin:6px 0 0 30px}
+.prog{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.prog span{width:22px;height:22px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:14px;line-height:1}
+.prog .gold{background:#f5c518;color:#5a4300}.prog .silver{background:#cfd6dc;color:#3d4650}.prog .seen{background:#9a968f;color:#fff}.prog .tried{background:#f3c4c2}.prog .now{outline:2px solid #2e9e57;outline-offset:1px}
+.tabrow.nar button{border-left-color:#2e9e57}.note.nar{border-left-color:#2e9e57}
+.tabrow.nar button.miss{border-left-color:var(--bad)}
+.pbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0 30px}
+.pbar .score{font-weight:600;margin-left:auto}
+.practice{border:2px dashed #2e9e57;border-radius:8px;padding:10px 12px;margin:8px 0;background:light-dark(#f2f9f3,#22302a)}
+.verdict{font-weight:700;font-size:17px;margin:4px 0}
+.verdict.good{color:#2e9e57}.verdict.bad{color:var(--bad)}.verdict.meh{color:#e08a1e}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.sheet{max-height:200px}
+ .boardcol{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px;box-shadow:0 6px 8px -8px rgba(0,0,0,.4)}
+ .boardrow{width:min(100%,calc(44vh + 30px));margin:0 auto}
+ .player{display:none}.nav,.pbar,.boardtip,#exbar{padding-left:0;margin-left:0}.nav button{min-height:40px}
+ .tabrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tabrow button{flex:none}
+ #note{order:-1;scroll-margin-top:calc(44vh + 90px)}}
+__EXTRACSS__#pstart,#pwif,#pplan,#pviz,.boardtip,header .ideas{display:none!important}
+.engbox{margin:10px 0 0 30px;font-size:14px}.engbox .engtip{color:var(--mute);margin-left:8px}#engout .er{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--plan);border-radius:8px;padding:6px 10px;margin-top:6px}#engout .er.good{border-left-color:var(--best)}#engout .er.bad{border-left-color:var(--bad)}#engout .er.inacc{border-left-color:var(--tens)}#engout button{min-height:30px;padding:0 8px;font-size:13px;margin-left:6px}
+@media(max-width:820px){.engbox{margin-left:0}}
+</style></head><body>
+__HEAD__
+<main>
+ <div class="boardcol">
+  <div class="player"><span>__TOPNAME__</span></div>
+  <div class="boardrow"><div class="evbar" id="evbar"><i></i><b></b></div>
+   <svg id="board" viewBox="0 0 400 400" role="img" aria-label="Chess board"><g id="layer"></g><g id="drag" pointer-events="none"></g></svg></div>
+  <div class="player"><span>__BOTNAME__</span><span>__RESULT__</span></div>
+  <div class="nav">
+   <button id="first" aria-label="Start">⏮</button><button id="prev" aria-label="Previous move">◀</button>
+   <button id="next" aria-label="Next move">▶</button><button id="last" aria-label="End">⏭</button>
+   <span id="now"></span>
+  </div>
+  <div class="pbar" id="pbar"><button id="pstart" class="cta">▶ Play the __NARN__ game puzzles</button><button id="pwif" class="cta wif">▶ What-if combinations (__WIFN__)</button><button id="pplan" class="cta plan">🧠 Choose your plan (__PLANN__)</button><button id="pviz" class="cta viz">👁 Visualize (__VIZN__)</button><button id="snd" aria-label="Sound on or off">🔊</button><span class="score" id="pscore"></span></div>
+  <p class="tip boardtip">Tip: you can move the pieces yourself at any point in the game to try your own ideas.</p>
+  <div class="linebar" id="exbar"><b>Your line:</b><span class="sanline" id="exline"></span><button id="exundo">↶ Undo</button><button id="exback">Back to the game</button></div>
+  <div class="engbox" id="engbox"><button id="engbtn">⚙ Engine: check this position</button><span class="engtip">Move any piece on the board: the engine checks each move you try.</span><div id="engout"></div></div>
+  <div class="linebar" id="linebar"><b id="lblabel"></b><span class="sanline" id="sanline"></span><button id="lprev" aria-label="Line back">◀</button><button id="lnext" aria-label="Line forward">▶</button><button id="lexit">Back to game</button></div>
+ </div>
+ <div class="panel">
+  <div class="tabs" style="display:none"><h3>Narrow decisions: only one or two moves keep the game</h3><div class="tabrow nar" id="tabsNar"></div></div>
+  <div class="note" id="note"></div>
+  <div class="tabs" style="display:none"><h3>Think it through: compare plans, then calculate without moving pieces</h3><div class="tabrow plan" id="tabsChoose"></div><div class="tabrow viz" id="tabsViz" style="margin-top:6px"></div></div>
+  <div class="tabs"><h3 id="wifh">What-if combinations: natural moves Black could have played, and the combination that punishes them</h3><div class="tabrow wifr" id="tabsWif"></div>
+   <h3>Key moments (__FINDERNOTE__)</h3><div class="tabrow" id="tabsTurn"></div>
+   <h3>How the mistake was (or could be) punished</h3><div class="tabrow plan" id="tabsPlan"></div></div>
+  <div class="note dec" id="decCard" style="display:none"></div>
+  <div class="sheet"><table id="sheet"></table></div>
+ </div>
+</main>
+<section class="evalband">
+ <h3>Who was better, move by move (White's view; tap to jump)</h3>
+ <div class="fig"><svg id="ev"></svg></div>
+ <div style="display:none"><h3>__DECTITLE__</h3><div class="tfig"><svg id="tn"></svg></div></div>
+ 
+ <p class="foot">Engine on the board: Stockfish.js 19 lite (GPLv3) runs inside this page and checks the moves you try. Threat checks: Stockfish.js 19 lite (GPLv3), depth 14–16, same method as the trainer. Game evals: __EVALSOURCE__. Evals are in pawns (+1 ≈ White a pawn up). The "why" text is a coach's explanation checked against the engine lines; it is not engine output. Pieces: cburnett by Colin M.L. Burnett (GPLv2+), via Lichess.</p>
+</section>
+<script>
+{
+__CHESS__
+const PC=__PC__;
+const D=__DATA__;
+const P=__P__;
+__NOTES__
+__THR__
+function thHtml(p){const T=typeof THR!=='undefined'&&THR[p];if(!T)return '';const me=T.side==='w'?'White':'Black',op=T.side==='w'?'Black':'White';
+ let h=`<h4>Threat check (engine)</h4>`;
+ if(T.skip)h+=`<p class="thx">${me} is in check here, so there is no "if you passed" test.</p>`;
+ else if(!T.items.length)h+=`<p class="thx">No serious threat: even if ${me} passed, ${op} has no move that wins anything clear.</p>`;
+ else T.items.forEach((it,i)=>{h+=`<p class="thx"><b>If ${me} passed, ${op} would play ${it.san}.</b> ${it.text}<button data-th="${i}">▶ See it</button></p>`});
+ if(T.allowed)h+=`<p class="thx"><b>What the game move allowed:</b> ${T.allowed.text}<button data-th="a">▶ See it</button></p>`;
+ return h+`<p class="thnote">"If ${me} passed" means: imagine ${op} could move again right now. A quiet move only counts as a threat if, left alone, it wins 2+ pawns next move.</p>`}
+function bindTh(n,p){const T=typeof THR!=='undefined'&&THR[p];if(!T)return;n.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const k=b.dataset.th;
+ if(k==='a')startLine({ply:p,fen:D[p].fen},{label:'What the game move allowed',san:T.allowed.line});
+ else{const it=T.items[+k];startLine({ply:p+1,fen:it.fen},{label:`If ${T.side==='w'?'White':'Black'} passed: ${it.san}`,san:it.line})}})}
+__NAR__
+const NARP=new Map(NAR.map(x=>[x.p,x]));let view='nar';
+__WIF__
+WIF.forEach(x=>{let s=parseFen(D[x.base].fen);if(x.tempt){const r=move(s,x.tempt);x.fen=fen(r.n,1);x.tfrom=r.from;x.tto=r.to}else x.fen=D[x.base].fen;x.n=Math.floor(x.base/2)+1;x.startPly=x.tempt?x.base+1:x.base;x.moves=[[x.steps[0].main[0],0]];x.lines=[]});
+const SETS={nar:NAR,wif:WIF};let PSET='nar';const PS=()=>SETS[PSET];
+const KEY=x=>x.id||x.p;const IFEN=x=>x.fen||D[x.p].fen;const IMOV=x=>x.moves||D[x.p].dec.moves;
+const ISAFE=x=>{if(!x.moves)return D[x.p].dec.safe;const b=WinP(x.moves[0][1]);return x.moves.filter(([m,v])=>b-WinP(v)<=5).length};
+const ISIDE=x=>x.side||'w';let FLIP=!!P.flip;const MV=(p,san)=>`${Math.floor(p/2)+1}${p%2?'...':'.'}${san}`;
+const IPLY=x=>x.id?(x.tempt?x.base+1:x.base):x.p;
+const PR={on:false,idx:0,res:{},miss:{},shown:false,busy:false,hist:[],view:0,step:0,log:[]};
+const BOARD=document.getElementById('board');
+function sqOf(e){const r=BOARD.getBoundingClientRect();let f=Math.floor((e.clientX-r.left)/r.width*8),rr=Math.floor((e.clientY-r.top)/r.height*8);if(f<0||f>7||rr<0||rr>7)return null;if(FLIP){f=7-f;rr=7-rr}return 'abcdefgh'[f]+(8-rr)}
+const side=p=>p?(isW(p)?'w':'b'):null;
+function legalMove(s,from,to){const[f0,r0]=xy(from),[f1,r1]=xy(to);const p=s.b[r0][f0];if(!p||side(p)!==s.turn)return null;const w=s.turn==='w';
+ const t=s.b[r1][f1];if(t&&side(t)===s.turn)return null;
+ if(p.toLowerCase()==='k'&&from===(w?'e1':'e8')&&(to===(w?'g1':'g8')||to===(w?'c1':'c8'))){try{const k=to[0]==='g'?'O-O':'O-O-O';if(!s.castle.includes(w?(k==='O-O'?'K':'Q'):(k==='O-O'?'k':'q')))return null;
+   const[kf,kr]=kingSq(s,w);if(attacked(s,kf,kr,!w))return null;const mid=to[0]==='g'?5:3;if(attacked(s,mid,kr,!w))return null;if(s.b[kr][mid]||s.b[kr][to[0]==='g'?6:2]||(to[0]==='c'&&s.b[kr][1]))return null;
+   const r=move(s,k);return {n:r.n,from,to,castle:k}}catch(e){return null}}
+ if(!canReach(s,f0,r0,f1,r1,false))return null;const promo=(p.toLowerCase()==='p'&&(r1===0||r1===7))?'Q':undefined;const n=applyRaw(s,f0,r0,f1,r1,promo);
+ const[kf,kr]=kingSq(n,w);if(attacked(n,kf,kr,!w))return null;return {n,from,to,promo}}
+function targets(s,from){const o=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++){const q='abcdefgh'[f]+(8-r);if(legalMove(s,from,q))o.push(q)}return o}
+function sanOf(s,mv){if(mv.castle)return mv.castle;const[f0,r0]=xy(mv.from),[f1,r1]=xy(mv.to);const p=s.b[r0][f0];const P=p.toUpperCase();const cap=!!s.b[r1][f1]||(P==='P'&&f0!==f1);
+ let san='';if(P==='P')san=(cap?mv.from[0]+'x':'')+mv.to+(mv.promo?'=Q':'');
+ else{let amb=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++){if((f===f0&&r===r0)||s.b[r][f]!==p)continue;if(legalMove(s,'abcdefgh'[f]+(8-r),mv.to))amb.push([f,r])}
+  let dis='';if(amb.length){dis=amb.some(([f])=>f===f0)?(amb.some(([,r])=>r===r0)?mv.from:mv.from[1]):mv.from[0]}san=P+dis+(cap?'x':'')+mv.to}
+ const w=s.turn==='w';const[kf,kr]=kingSq(mv.n,!w);if(attacked(mv.n,kf,kr,w))san+='+';return san}
+function candidates(x){const s=parseFen(IFEN(x));const out=[];const seen=new Set();
+ const add=(san,ev)=>{if(seen.has(san))return;try{const r=move(s,san);seen.add(san);out.push({san,ev,from:r.from,to:r.to})}catch(e){}};
+ IMOV(x).forEach(([m,v])=>add(m,v));x.lines.forEach(l=>add(l.san[0],null));return out}
+function WinP(v){return 50+50*(2/(1+Math.exp(-0.368208*v))-1)}
+// sound
+let AC=null,SOUND=true;try{SOUND=localStorage.getItem('chessSound')!=='off'}catch(e){}
+function tone(kind){if(!SOUND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const seq=kind==='good'?[[660,.0],[880,.09]]:kind==='bad'?[[220,.0],[170,.12]]:[[420,0]];
+ seq.forEach(([fq,dt])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==='move'?'triangle':'sine';o.frequency.value=fq;g.gain.setValueAtTime(.0001,AC.currentTime+dt);g.gain.exponentialRampToValueAtTime(kind==='move'?.15:.22,AC.currentTime+dt+.01);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dt+(kind==='move'?.08:.18));o.connect(g).connect(AC.destination);o.start(AC.currentTime+dt);o.stop(AC.currentTime+dt+.2)})}catch(e){}}
+function shake(){BOARD.classList.remove('shake');void BOARD.offsetWidth;BOARD.classList.add('shake')}
+// free exploration
+
+const SFJS=__SFJS__;const SFWASM=__SFWASM__;
+const SF={w:null,q:[],busy:false,ready:null,ls:[]};
+function sfInit(){if(SF.ready)return SF.ready;SF.ready=new Promise((res,rej)=>{try{const b=atob(SFWASM);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+ const wasm=URL.createObjectURL(new Blob([u],{type:'application/wasm'}));const js=URL.createObjectURL(new Blob([SFJS],{type:'text/javascript'}));
+ const w=new Worker(js+'#'+encodeURIComponent(wasm));SF.w=w;w.onmessage=e=>{const l=String(e.data);for(const f of SF.ls.slice())f(l)};w.onerror=e=>rej(new Error('engine failed to start'));
+ const t=setTimeout(()=>rej(new Error('engine timeout')),25000);const on=l=>{if(l==='uciok'){SF.ls=SF.ls.filter(x=>x!==on);clearTimeout(t);w.postMessage('setoption name Hash value 32');res()}};SF.ls.push(on);w.postMessage('uci')}catch(e){rej(e)}});SF.ready.catch(()=>{});return SF.ready}
+// returns [{score (pawns, side to move), mate, pv:[uci]}] best first
+function sfGo(fenStr,o){o=o||{};return sfInit().then(()=>new Promise(res=>{SF.q.push({fen:fenStr,depth:o.depth||12,multipv:o.multipv||1,moves:o.moves||null,res});pump()}))}
+function pump(){if(SF.busy||!SF.q.length)return;SF.busy=true;const j=SF.q.shift();const info={};
+ const on=l=>{if(l.startsWith('info')&&l.includes(' pv ')&&/ score /.test(l)){const m=l.match(/ multipv (\d+)/);const k=m?+m[1]:1;const sc=l.match(/score (cp|mate) (-?\d+)/);const pv=l.split(' pv ')[1].trim().split(/\s+/);
+   info[k]={score:sc[1]==='cp'?+sc[2]/100:(+sc[2]>0?100-+sc[2]:-100-+sc[2]),mate:sc[1]==='mate'?+sc[2]:null,pv}}
+  else if(l.startsWith('bestmove')){SF.ls=SF.ls.filter(x=>x!==on);SF.busy=false;j.res(Object.keys(info).sort((a,b)=>a-b).map(k=>info[k]));pump()}};
+ SF.ls.push(on);SF.w.postMessage('setoption name MultiPV value '+j.multipv);SF.w.postMessage('position fen '+j.fen);SF.w.postMessage('go depth '+j.depth+(j.moves?' searchmoves '+j.moves.join(' '):''))}
+function uciToSan(fenStr,uci){const s=parseFen(fenStr);const m=legalMove(s,uci.slice(0,2),uci.slice(2,4));if(!m)return null;return sanOf(s,m)}
+function pvSan(fenStr,pv,max){const out=[];let f=fenStr;for(const u of pv.slice(0,max||8)){const san=uciToSan(f,u);if(!san)break;out.push(san);const s=parseFen(f);const m=legalMove(s,u.slice(0,2),u.slice(2,4));f=fen(m.n,1)}return out}
+// ---- Engine on the board (review mode) ----
+const WV=v=>50+50*(2/(1+Math.exp(-0.368208*v))-1);
+const fmtW=v=>Math.abs(v)>=50?(v>0?'White mates':'Black mates'):(v>0?'+':'')+v.toFixed(2);
+const toW=(f,v)=>parseFen(f).turn==='w'?v:-v;
+let ENGTOK=0;
+function engOut(html){document.getElementById('engout').innerHTML=html}
+function engBind(base,ply0){document.querySelectorAll('#engout [data-el]').forEach(b=>b.onclick=()=>{const k=+b.dataset.el;const L=ENGL[k];startLine({ply:ply0,fen:base},{label:'Engine line',san:L})})}
+let ENGL=[];
+function curFen(){return EX.on?exFen():D[cur].fen}
+function curPly(){return EX.on?EX.base+EX.sans.length:cur}
+async function engCheck(){const f=curFen(),p0=curPly();const tok=++ENGTOK;engOut('<div class="er">Engine is thinking…</div>');
+ try{SF.w&&SF.w.postMessage('ucinewgame');const r=await sfGo(f,{depth:15,multipv:3});if(tok!==ENGTOK)return;ENGL=r.map(x=>pvSan(f,x.pv,8));
+  engOut(r.length?r.map((x,i)=>`<div class="er">${fmtW(toW(f,x.score))} · ${ENGL[i].join(' ')}<button data-el="${i}">▶ Play</button></div>`).join('')+'<p class="engtip">Stockfish.js 19 lite in this page, depth 15; eval from White\'s view. It can differ a little from the answer-key engine.</p>':'<div class="er">No legal moves: the game is over here.</div>');engBind(f,p0)}
+ catch(e){engOut('<div class="er bad">The engine could not start here.</div>')}}
+async function engGrade(before,san,after,ply){const tok=++ENGTOK;const n=Math.floor(ply/2)+1;const lab=(ply%2===0?n+'.':n+'...')+san;engOut(`<div class="er">Checking ${lab}…</div>`);
+ try{SF.w&&SF.w.postMessage('ucinewgame');const b=await sfGo(before,{depth:14,multipv:1});const a=await sfGo(after,{depth:14,multipv:1});if(tok!==ENGTOK)return;
+  if(!b.length){return}const best=b[0].score,bestSan=uciToSan(before,b[0].pv[0]);const ev=a.length?-a[0].score:(san.endsWith('#')?99:0);
+  const drop=WV(best)-WV(ev),raw=best-ev;let q=drop<=2?'best':drop<=5?'good':drop<=15?'inaccurate':'mistake';if(raw>=3)q='mistake';else if(raw>=1.5&&(q==='best'||q==='good'))q='inaccurate';
+  const same=bestSan&&bestSan.replace(/[+#]/g,'')===san.replace(/[+#]/g,'');if(same)q='best';
+  const cls=q==='best'||q==='good'?'good':q==='inaccurate'?'inacc':'bad';const icon=cls==='good'?'✓':cls==='inacc'?'?!':'✗';
+  const reply=a.length?pvSan(after,a[0].pv,6):[];ENGL=[b.length?pvSan(before,b[0].pv,8):[],reply];
+  const wEv=toW(after,a.length?a[0].score:0);
+  engOut(`<div class="er ${cls}"><b>${icon} ${lab}: ${q==='best'?'best move':q}</b> · eval ${fmtW(a.length?wEv:(san.endsWith('#')?(parseFen(before).turn==='w'?99:-99):0))}${same?'':`<br>Engine's best was ${(ply%2===0?n+'.':n+'...')+bestSan} (${fmtW(toW(before,best))})${q==='best'||q==='good'?', about the same.':`: your move loses about ${Math.abs(raw)>=50?'the game':raw.toFixed(1)+' pawns'}.`}<button data-el="0">▶ Best line</button>`}${reply.length?`<br>Engine expects: ${reply.slice(0,4).join(' ')}`:''}</div>`);
+  document.querySelectorAll('#engout [data-el]').forEach(bt=>bt.onclick=()=>startLine({ply,fen:before},{label:'Engine best line',san:ENGL[+bt.dataset.el]}))}
+ catch(e){engOut('<div class="er bad">The engine could not start here.</div>')}}
+document.getElementById('engbtn').onclick=engCheck;
+
+const EX={on:false,base:0,stack:[],sans:[]};
+function exFen(){return EX.stack[EX.stack.length-1]}
+function showEx(){const bar=document.getElementById('exbar');if(!EX.on){bar.classList.remove('show');return}bar.classList.add('show');
+ const startN=Math.floor(EX.base/2)+1,blackFirst=EX.base%2===1;
+ document.getElementById('exline').innerHTML=EX.sans.map((s,i)=>{const pl=EX.base+i;const num=pl%2===0?`${Math.floor(pl/2)+1}. `:(i===0?`${Math.floor(pl/2)+1}... `:'');return `<span class="${i===EX.sans.length-1?'cur':''}">${num}${s}</span>`}).join(' ');
+ document.getElementById('now').textContent='Your own line'}
+function exitEx(){EX.on=false;showEx();draw()}
+// pointer play
+const UI={sel:null,drag:null};const DRAG=document.getElementById('drag');
+function playState(){if(line)return null;if(TH.on){const x=PLAN[TH.idx];return (TH.set==='plan'&&!TH.picked)?{fen:D[x.p].fen,mode:'think'}:null}if(PR.on)return (PR.shown||PR.busy||PR.view<PR.hist.length-1)?null:{fen:PR.hist[PR.hist.length-1].fen,mode:'practice'};if(EX.on)return {fen:exFen(),mode:'explore'};return {fen:D[cur].fen,mode:'start'}}
+function redrawSel(st,extra){const s=parseFen(st.fen);boardSvg(st.fen,UI.sel?[UI.sel]:[],[],Object.assign({dots:UI.sel?targets(s,UI.sel):[]},extra||{}))}
+function vb(e){const r=BOARD.getBoundingClientRect();return [(e.clientX-r.left)/r.width*400,(e.clientY-r.top)/r.height*400]}
+BOARD.addEventListener('pointerdown',e=>{const st=playState();if(!st)return;const q=sqOf(e);if(!q)return;const s=parseFen(st.fen);const pc=pieceAt(st.fen,q);
+ if(UI.sel&&q!==UI.sel&&legalMove(s,UI.sel,q)){const f=UI.sel;UI.sel=null;doUser(st,f,q,true);return}
+ if(pc&&side(pc)===s.turn&&(st.mode!=='practice'||side(pc)===ISIDE(PS()[PR.idx]))){e.preventDefault();UI.sel=q;UI.drag={from:q,x:e.clientX,y:e.clientY,moved:false,pc};try{BOARD.setPointerCapture(e.pointerId)}catch(_){}redrawSel(st)}
+ else{UI.sel=null;redrawSel(st)}});
+BOARD.addEventListener('pointermove',e=>{const d=UI.drag;if(!d)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+ const st=playState();if(!st)return;if(!d.moved){d.moved=true;redrawSel(st,{hide:d.from})}
+ const[x,y]=vb(e);DRAG.innerHTML=`<image href="${PC[(isW(d.pc)?'w':'b')+d.pc.toUpperCase()]}" x="${x-28}" y="${y-30}" width="56" height="56"/>`});
+BOARD.addEventListener('pointerup',e=>{const d=UI.drag;UI.drag=null;DRAG.innerHTML='';if(!d||!d.moved)return;const st=playState();if(!st)return;const q=sqOf(e);
+ const s=parseFen(st.fen);if(q&&q!==d.from&&legalMove(s,d.from,q)){UI.sel=null;doUser(st,d.from,q,false)}else{redrawSel(st)}});
+BOARD.addEventListener('pointercancel',()=>{UI.drag=null;DRAG.innerHTML=''});
+function doUser(st,from,to,animate){const s=parseFen(st.fen);const mv=legalMove(s,from,to);if(!mv)return;const san=sanOf(s,mv);
+ if(st.mode==='practice'){practiceMove(from,to,mv,san,animate);return}
+ if(st.mode==='think'){thPick(san,{from,to,mv,animate});return}
+ if(st.mode==='start'){EX.on=true;EX.base=cur;EX.stack=[D[cur].fen];EX.sans=[]}
+ const _bf=exFen(),_pl=EX.base+EX.sans.length;EX.stack.push(fen(mv.n,1));EX.sans.push(san);tone('move');engGrade(_bf,san,exFen(),_pl);
+ boardSvg(exFen(),[from,to],[],animate?{anim:{from,to}}:{});showEx()}
+document.getElementById('exundo').onclick=()=>{if(!EX.on)return;EX.stack.pop();EX.sans.pop();if(!EX.sans.length){exitEx();return}boardSvg(exFen(),[],[]);showEx()};
+document.getElementById('exback').onclick=exitEx;
+// practice
+function playReply(fenAfter,san,cb){try{const s=parseFen(fenAfter);const r=move(s,san);setTimeout(()=>{boardSvg(fen(r.n,1),[r.from,r.to],[],{anim:{from:r.from,to:r.to}});tone('move');cb&&cb(r)},650)}catch(e){cb&&cb(null)}}
+function practiceMove(from,to,mv,san,animate){if(PSET==='wif'){wifMove(from,to,mv,san,animate);return}const x=PS()[PR.idx];const K=KEY(x);const after=fen(mv.n,1);const mvno=(x.tempt?x.n+1:x.n)+(ISIDE(x)==='b'?'...':'.');
+ const c=candidates(x).find(c=>c.from===from&&c.to===to);const best=WinP(IMOV(x)[0][1]);
+ const good=c&&c.ev!==null&&best-WinP(c.ev)<=5;
+ boardSvg(after,[from,to],[],Object.assign(animate?{anim:{from,to}}:{},{flash:{sq:to,c:good?'rgba(46,158,87,.55)':'rgba(214,69,65,.55)'}}));
+ if(good){tone('good');PR.res[K]=PR.miss[K]?'retry':'first';PR.shown=true;PR.hist.push({fen:after,from,to});PR.view=PR.hist.length-1;updScore();
+  pnote(`<p class="verdict good">${PR.miss[K]?'☆ You got it!':'⭐ Great find!'} ${mvno}${san} ${PSET==='wif'?(x.tempt?'is the punishment':'is the winning shot'):'keeps the game'} (${fmtE(c.ev)}).</p>`,true);
+  const l=x.lines.find(l=>l.san[0]===c.san&&l.san.length>1&&!/^Why not/.test(l.label));if(l)playReply(after,l.san[1],r=>{if(r){const v=document.querySelector('.verdict.good');if(v)v.insertAdjacentHTML('afterend',`<p>${ISIDE(x)==='b'?'White':'Black'}'s best reply: ${l.san[1]}</p>`)}})}
+ else{tone('bad');shake();PR.miss[K]=true;updScore();PR.busy=true;
+  const what=c?(c.ev===null?`${mvno}${san} falls into a trap!`:`${mvno}${san} ${fmtE(c.ev)}: ${PSET==='wif'?'this lets the opponent off the hook':(best-WinP(c.ev)>=15?'this loses':'this is clearly worse')}.`):(PSET==='wif'?`${mvno}${san} isn't the punishment. Look again!`:`${mvno}${san} isn't in the engine's top 5, so it almost certainly isn't safe.`);
+  const ref=c?x.lines.find(l=>l.san[0]===c.san&&l.san.length>1):null;
+  const fin=()=>{PR.busy=false;pnote(`<p class="verdict bad">✗ ${what}</p>${ref?`<p>${ISIDE(x)==='b'?'White':'Black'} answers <b>${ref.san[1]}</b>, as shown on the board.</p><div class="lbtns"><button id="pref">▶ See the whole line</button></div>`:''}<div class="lbtns"><button id="pretry" class="cta">↺ Try again</button></div>`);
+   const pr=document.getElementById('pref');if(pr)pr.onclick=()=>startLine({ply:IPLY(x),fen:IFEN(x)},ref)};
+  if(ref)playReply(after,ref.san[1],fin);else fin()}}
+const norm=s=>s.replace(/[+#!?]/g,'');
+function plyLabel(ply){return `${Math.floor(ply/2)+1}${ply%2?'...':'.'}`}
+function pushHist(fen,from,to,anim){PR.hist.push({fen,from,to});PR.view=PR.hist.length-1;boardSvg(fen,[from,to],[],anim?{anim:{from,to}}:{});updNav()}
+function wifMove(from,to,mv,san,animate){const x=WIF[PR.idx];const K=KEY(x);const st=x.steps[PR.step];const ply=x.startPly+2*PR.step;const after=fen(mv.n,1);
+ const isMain=st.main.some(m=>norm(m)===norm(san)),isAlt=st.alt.some(m=>norm(m)===norm(san));
+ if(isMain||isAlt){tone('good');pushHist(after,from,to,animate);B.insertAdjacentHTML('beforeend','');
+  PR.log.push(`<li><b>${plyLabel(ply)}${san}</b>${PR.stepMiss?'':' ⭐'} ${isMain?st.why:st.altWhy}</li>`);PR.stepMiss=false;
+  if(isAlt){finishWif(true,`${st.altWhy} The engine's main line is shown below.`);return}
+  if(st.reply){PR.busy=true;pnote('<p class="verdict good">✓ Good move. Watch the reply…</p>');
+   setTimeout(()=>{const s=parseFen(after);const r=move(s,st.reply);pushHist(fen(r.n,1),r.from,r.to,true);tone('move');PR.log.push(`<li class="rep"><b>${plyLabel(ply+1)}${st.reply}</b> ${st.replyWhy}</li>`);
+    PR.step++;PR.busy=false;if(PR.step>=x.steps.length){finishWif(false);return}pnote('')},700)}
+  else{PR.step++;finishWif(false)}}
+ else{tone('bad');shake();PR.miss[K]=true;PR.stepMiss=true;updScore();boardSvg(after,[from,to],[],Object.assign(animate?{anim:{from,to}}:{},{flash:{sq:to,c:'rgba(214,69,65,.55)'}}));PR.busy=true;
+  setTimeout(()=>{PR.busy=false;const h=PR.hist[PR.hist.length-1];boardSvg(h.fen,h.from?[h.from,h.to]:[],[]);pnote(`<p class="verdict bad">✗ ${plyLabel(ply)}${san} isn't it. Think again: what is forcing here?</p>`)},900)}}
+function mainLine(x){let ply=x.startPly;const out=[];x.steps.forEach(s=>{out.push(plyLabel(ply)+s.main[0]);ply++;if(s.reply){out.push(plyLabel(ply)+s.reply);ply++}});return out.join(' ')}
+function finishWif(alt,msg){const x=WIF[PR.idx];const K=KEY(x);PR.res[K]=PR.res[K]||(PR.miss[K]?'retry':'first');PR.shown=true;updScore();tone('good');
+ pnote(`<p class="verdict good">${PR.miss[K]?'☆ Solved!':'⭐ Solved on the first try!'}</p>${msg?`<p>${msg}</p>`:''}`,true)}
+function wnote(extra,solved){const x=WIF[PR.idx];const n=document.getElementById('note');n.className='note nar';const st=x.steps[Math.min(PR.step,x.steps.length-1)];const ply=x.startPly+2*PR.step;
+ const mover=ISIDE(x)==='b'?'Black':'White';
+ n.innerHTML=`${stars()}<div class="kind">What-if puzzle ${PR.idx+1} of ${WIF.length} · ${x.steps.length}-move combination · from ${P.game}, move ${x.n}</div><h2>${solved?x.t:`Your move as ${mover}`}</h2>
+ <div class="practice"><p class="ctx">${x.why0}</p>${solved?'':`<p class="big">Move ${PR.step+1} of ${x.steps.length}: ${PR.step===0?(x.tempt?'How do you punish it?':'Find the strongest move!'):'What now?'}</p><p class="tip">Drag a piece, or tap it and then tap where it goes. Press ◀ to replay the last move.</p>`}
+ <p id="phint" style="display:none"><b>Hint:</b> ${st.hint}</p>${extra||''}${PR.log.length?`<ol class="wlog">${PR.log.join('')}</ol>`:''}
+ <div class="lbtns">${solved?'':'<button id="phintb">💡 Hint</button><button id="preveal2">Show this move</button>'}<button id="pnext">${PR.idx===WIF.length-1?'Finish':'Next puzzle ▶'}</button></div></div>
+ ${solved?`<h4>The whole combination</h4><p>${mainLine(x)}</p><h4>${x.tempt?'Why Black\'s move was a mistake':'Why Black missed it'}</h4><p>${x.mistake}</p><p><b>Lesson:</b> ${x.tempt?'before every quiet move, check which of your pawns and pieces lose a defender, and which of your pieces are pinned.':'when a piece is attacked, look for captures before you retreat.'}</p><div class="lbtns"><button id="preplay">▶ Replay the whole line</button></div>`:''}`;
+ const g=id=>document.getElementById(id);
+ if(g('phintb'))g('phintb').onclick=()=>{g('phint').style.display='block'};
+ if(g('preveal2'))g('preveal2').onclick=()=>{PR.miss[KEY(x)]=true;PR.stepMiss=true;const h=PR.hist[PR.hist.length-1];const r=move(parseFen(h.fen),st.main[0]);boardSvg(h.fen,[],[{from:r.from,to:r.to,c:'var(--best)'}]);g('phint').style.display='block';g('phint').innerHTML=`<b>Answer:</b> ${plyLabel(ply)}${st.main[0]}. Now play it on the board.`};
+ g('pnext').onclick=()=>{if(PR.idx===WIF.length-1){finishPractice();return}PR.idx++;startPractice(false)};
+ if(g('preplay'))g('preplay').onclick=()=>{let i=0;const H=PR.hist;const tick=()=>{if(i>=H.length)return;const h=H[i];PR.view=i;boardSvg(h.fen,h.from?[h.from,h.to]:[],[],i&&h.from?{anim:{from:h.from,to:h.to}}:{});updNav();i++;setTimeout(tick,900)};tick()}}
+function pview(d){if(PR.busy)return;const v=Math.max(0,Math.min(PR.hist.length-1,PR.view+d));if(v===PR.view)return;const h=PR.hist[v];
+ boardSvg(h.fen,h.from?[h.from,h.to]:[],[],d>0&&h.from?{anim:{from:h.from,to:h.to}}:{});PR.view=v;if(d>0)tone('move');updNav()}
+function updNav(){if(!PR.on)return;const back=PR.view<PR.hist.length-1;document.getElementById('now').textContent=back?'Earlier position · press ▶ to come back':(PSET==='wif'?'Your move':document.getElementById('now').textContent.replace('Earlier position · press ▶ to come back','Your move'));
+ BOARD.style.opacity=back?'.82':''}
+function stars(){return `<div class="prog">${PS().map((x,i)=>{const r=PR.res[KEY(x)];const cls=r==='first'?'gold':r==='retry'?'silver':r==='shown'?'seen':(PR.miss[KEY(x)]?'tried':'');return `<span class="${cls}${i===PR.idx?' now':''}" title="Move ${x.n}">${r==='first'?'★':r==='retry'?'☆':r==='shown'?'•':''}</span>`}).join('')}</div>`}
+function pnote(extra,solved){if(PSET==='wif'){wnote(extra,solved);return}const x=PS()[PR.idx];const K=KEY(x);const n=document.getElementById('note');n.className='note nar';const safe=ISAFE(x);const L=PS().length;
+ const ctx=PSET==='wif'?(x.tempt?`<p class="ctx">In the game Black played <b>${x.n}...${D[x.base+1].san}</b>. What if Black had played <b>${x.n}...${x.tempt}</b> instead? It's on the board now.</p>`:`<p class="ctx">You are <b>Black</b> now. In the game Black played <b>${x.n}...${D[x.base+1].san}</b>, but there was something much stronger.</p>`):'';
+ const ask=PSET==='wif'?(x.tempt?'How do you punish it?':'Find Black\'s best move!'):(safe===1?'Only <b>one</b> move keeps the game here. Can you find it?':`Only <b>${safe}</b> moves keep the game here. Find one!`);
+ n.innerHTML=`${stars()}<div class="kind">${PSET==='wif'?'What-if puzzle':'Puzzle'} ${PR.idx+1} of ${L} · from ${P.game}, move ${x.n}</div><h2>${solved?`Move ${x.n} · ${x.t}`:(ISIDE(x)==='b'?'Your move as Black':'Your move as White')}</h2><div class="practice">${solved?'':`${ctx}<p class="big">${ask}</p><p class="tip">Drag a piece, or tap it and then tap where it goes. Press ◀ to replay the opponent's last move.</p>`}<p id="phint" style="display:none"><b>Hint:</b> ${x.hint}</p>${extra||''}<div class="lbtns">${solved?'':'<button id="phintb">💡 Hint</button><button id="preveal2">Show the answer</button>'}<button id="pnext">${PR.idx===L-1?'Finish':'Next puzzle ▶'}</button></div></div>${solved?itemBody(x):''}`;
+ const g=id=>document.getElementById(id);
+ if(g('phintb'))g('phintb').onclick=()=>{g('phint').style.display='block'};
+ const reveal=()=>{PR.shown=true;if(!PR.res[K])PR.res[K]='shown';updScore();const m=moveSq(x);boardSvg(IFEN(x),[],[{from:m.from,to:m.to,c:'var(--best)'}]);pnote('',true)};
+ if(g('preveal'))g('preveal').onclick=reveal;if(g('preveal2'))g('preveal2').onclick=reveal;
+ if(g('pretry'))g('pretry').onclick=()=>{boardSvg(IFEN(x),[],[]);pnote('')};
+ g('pnext').onclick=()=>{if(PR.idx===PS().length-1){finishPractice();return}PR.idx++;startPractice(false)};
+ bindLines(n,x)}
+function finishPractice(){const v=PS().map(x=>PR.res[KEY(x)]);const gold=v.filter(r=>r==='first').length,silver=v.filter(r=>r==='retry').length;
+ const n=document.getElementById('note');n.className='note nar';PR.shown=true;
+ n.innerHTML=`${stars()}<div class="kind">${PSET==='wif'?'What-if puzzles':'Practice'} complete</div><h2>${gold} ⭐ first try, ${silver} ☆ on a retry</h2><p>${PSET==='wif'?'These positions never happened, but they could have. Spotting the punishment fast is what wins games when an opponent slips.':'${P.found}'} The ones without a gold star are the ones to try again tomorrow.</p><div class="lbtns"><button id="pagain">↺ Start again</button><button id="pmissed">Retry the ones I missed</button>${PSET==='nar'?'<button id="pother">Try the what-if puzzles ▶</button>':'<button id="pother">Try the game puzzles ▶</button>'}</div>`;
+ document.getElementById('pagain').onclick=()=>startPractice(true);
+ document.getElementById('pother').onclick=()=>{PSET=PSET==='nar'?'wif':'nar';startPractice(true)};
+ document.getElementById('pmissed').onclick=()=>{const miss=PS().findIndex(x=>PR.res[KEY(x)]!=='first');if(miss<0){startPractice(true);return}const keep={};PS().forEach(x=>{if(PR.res[KEY(x)]==='first')keep[KEY(x)]='first'});PR.res=keep;PR.miss={};PR.idx=miss;startPractice(false)}}
+function moveSq(x){return move(parseFen(IFEN(x)),IMOV(x)[0][0])}
+function updScore(){const v=PS().map(x=>PR.res[KEY(x)]).filter(Boolean);document.getElementById('pscore').textContent=PR.on?`⭐ ${v.filter(r=>r==='first').length}  ☆ ${v.filter(r=>r==='retry').length}`:''}
+function setPlayers(){const ps=document.querySelectorAll('.boardcol .player');if(!window.__pl)window.__pl=[ps[0].firstElementChild.innerHTML,ps[1].firstElementChild.innerHTML];ps[0].firstElementChild.innerHTML=window.__pl[FLIP?1:0];ps[1].firstElementChild.innerHTML=window.__pl[FLIP?0:1]}
+function startPractice(reset){if(TH.on){TH.on=false;thButtons()}if(reset){PR.res={};PR.miss={};PR.idx=0}if(EX.on){EX.on=false;showEx()}UI.sel=null;PR.on=true;PR.shown=false;PR.busy=false;if(line){line=null;document.getElementById('linebar').classList.remove('show')}
+ const x=PS()[PR.idx];FLIP=ISIDE(x)==='b';setPlayers();cur=IPLY(x);document.getElementById('pstart').textContent='■ Stop practice';document.getElementById('pwif').style.display='none';
+ evbar(0);document.querySelector('#evbar b').textContent='?';document.getElementById('now').textContent=`Move ${x.n}, ${ISIDE(x)==='b'?'Black':'White'} to move`;
+ PR.step=0;PR.log=[];PR.stepMiss=false;
+ if(PSET==='wif'){const pf=x.tempt?D[x.base].fen:D[x.base-1].fen;const lm=x.tempt?{fen:x.fen,from:x.tfrom,to:x.tto}:{fen:D[x.base].fen,from:D[x.base].from,to:D[x.base].to};
+  PR.hist=[{fen:pf,from:x.tempt?D[x.base].from:D[x.base-1].from,to:x.tempt?D[x.base].to:D[x.base-1].to},lm];PR.view=0;boardSvg(pf,[],[]);PR.busy=true;setTimeout(()=>{PR.view=1;boardSvg(lm.fen,[lm.from,lm.to],[],{anim:{from:lm.from,to:lm.to}});tone('move');PR.busy=false;updNav()},650)}
+ else{PR.hist=[{fen:D[x.p-1].fen,from:D[x.p-1].from,to:D[x.p-1].to},{fen:D[x.p].fen,from:D[x.p].from,to:D[x.p].to}];PR.view=1;boardSvg(D[x.p].fen,[D[x.p].from,D[x.p].to],[])}
+ pnote('');updScore();drawEv();if(innerWidth<=820)document.getElementById('note').scrollIntoView({block:'start'})}
+function stopPractice(){PR.on=false;BOARD.style.opacity='';FLIP=!!P.flip;setPlayers();document.getElementById('pwif').style.display='';document.getElementById('pstart').textContent='▶ Play the __NARN__ game puzzles';updScore();draw()}
+{const sb=document.getElementById('snd');const upd=()=>sb.textContent=SOUND?'🔊':'🔇';upd();sb.onclick=()=>{SOUND=!SOUND;try{localStorage.setItem('chessSound',SOUND?'on':'off')}catch(e){}upd();if(SOUND)tone('move')}}
+document.getElementById('pstart').onclick=()=>{if(TH.on){stopThink();return}if(PR.on){stopPractice();return}PSET='nar';startPractice(true)};
+document.getElementById('pwif').onclick=()=>{PSET='wif';startPractice(true)};
+function itemBody(x){if(PSET==='wif'||x.id)return `<h4>Why</h4><p>${x.idea}</p><div class="lbtns">${x.lines.map((l,i)=>`<button data-nl="${i}">▶ ${l.label}</button>`).join('')}</div>`;return narBody(x)}
+function narBody(x,afterPractice){const d=D[x.p].dec;
+ return `<h4>The idea</h4><p>${x.idea}</p>${decHtml(x.p,true)}<div class="lbtns">${x.lines.map((l,i)=>`<button data-nl="${i}">▶ ${l.label}</button>`).join('')}</div>${thHtml(x.p)}`}
+function bindLines(n,x){n.querySelectorAll('[data-nl]').forEach(b=>b.onclick=()=>startLine({ply:IPLY(x),fen:IFEN(x)},x.lines[+b.dataset.nl]));if(x.p!=null&&!x.id)bindTh(n,x.p)}
+
+const B=document.getElementById('layer'),EV=document.getElementById('ev');
+let cur=M.length?M[0].ply:0,line=null;
+const xy=s=>[s.charCodeAt(0)-97,8-+s[1]];
+function boardSvg(fenStr,hl,arrows,opt){opt=opt||{};
+ const rows=fenStr.split(' ')[0].split('/');let h='';
+ const P=(f,r)=>FLIP?[7-f,7-r]:[f,r];const xyd=s=>P(...xy(s));
+ for(let r=0;r<8;r++)for(let f=0;f<8;f++)h+=`<rect x="${f*50}" y="${r*50}" width="50" height="50" style="fill:${(r+f)%2?'var(--dk)':'var(--lt)'}"/>`;
+ for(const s of hl||[]){const[f,r]=xyd(s);h+=`<rect x="${f*50}" y="${r*50}" width="50" height="50" fill="#f5f682" opacity=".55"/>`}
+ if(opt.flash){const[f,r]=xyd(opt.flash.sq);h+=`<rect class="flash" x="${f*50}" y="${r*50}" width="50" height="50" fill="${opt.flash.c}"/>`}
+ for(let f=0;f<8;f++)h+=`<text x="${f*50+47}" y="396" font-size="11" font-weight="700" text-anchor="end" style="fill:${f%2?'var(--dk)':'var(--lt)'}">${'abcdefgh'[FLIP?7-f:f]}</text>`;
+ for(let r=0;r<8;r++)h+=`<text x="3" y="${r*50+13}" font-size="11" font-weight="700" style="fill:${r%2?'var(--lt)':'var(--dk)'}">${FLIP?r+1:8-r}</text>`;
+ let animEl='';
+ rows.forEach((row,r)=>{let f=0;for(const c of row){if(/\d/.test(c)){f+=+c;continue}const w=c===c.toUpperCase();const sqn='abcdefgh'[f]+(8-r);
+  if(sqn!==opt.hide){const[df,dr]=P(f,r);const img=`<image href="${PC[(w?'w':'b')+c.toUpperCase()]}" x="${df*50}" y="${dr*50}" width="50" height="50"/>`;
+   if(opt.anim&&opt.anim.to===sqn){const[f0,r0]=xyd(opt.anim.from);animEl=`<g class="anim" style="transform:translate(${(f0-df)*50}px,${(r0-dr)*50}px)">${img}</g>`}else h+=img}f++}});
+ h+=animEl;
+ for(const d of opt.dots||[]){const[f,r]=xyd(d);const occ=pieceAt(fenStr,d);h+=occ?`<circle cx="${f*50+25}" cy="${r*50+25}" r="22" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="5"/>`:`<circle cx="${f*50+25}" cy="${r*50+25}" r="8" fill="rgba(0,0,0,.25)"/>`}
+ for(const a of arrows||[]){const[x0,y0]=xyd(a.from),[x9,y9]=xyd(a.to);const x1=x0*50+25,y1=y0*50+25,x2=x9*50+25,y2=y9*50+25,L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,ex=x2-ux*15,ey=y2-uy*15;
+  h+=`<g opacity=".82" style="fill:${a.c};stroke:${a.c}"><line x1="${x1+ux*8}" y1="${y1+uy*8}" x2="${ex}" y2="${ey}" stroke-width="9" stroke-linecap="round"/><polygon stroke="none" points="${x2},${y2} ${ex-uy*13},${ey+ux*13} ${ex+uy*13},${ey-ux*13}"/></g>`}
+ B.innerHTML=h;const a=B.querySelector('.anim');if(a){requestAnimationFrame(()=>requestAnimationFrame(()=>{a.style.transition='transform .22s ease-out';a.style.transform='translate(0px,0px)'}))}}
+function pieceAt(fenStr,sqn){const s=parseFen(fenStr);const[f,r]=xy(sqn);return s.b[r][f]}
+function evbar(v){const c=Math.max(-8,Math.min(8,v));const pct=50+c/8*45;const bar=document.querySelector('#evbar i'),lab=document.querySelector('#evbar b');
+ bar.style.height=pct+'%';lab.textContent=(v>0?'+':'')+v.toFixed(1);lab.style.cssText=v>=0?'bottom:4px;color:#403d39':'top:4px;color:#fff'}
+const fmt=v=>Math.abs(v)>=50?(v>0?'mate':'gets mated'):(v>0?'+':'')+v.toFixed(2);
+function moveLabel(p){if(!p)return'Start';return `${Math.ceil(p/2)}${p%2?'.':'...'} ${D[p].san}`}
+function draw(){
+ if(PR.on||TH.on)return;
+ const pos=D[cur],m=M.find(x=>x.ply===cur);
+ const arrows=[];if(m){arrows.push({from:m.best[0],to:m.best[1],c:'var(--best)'});const nx=D[cur+1];if(m.played&&nx&&!m.bestSan.includes('found'))arrows.push({from:nx.from,to:nx.to,c:'var(--bad)'})}
+ boardSvg(pos.fen,pos.from?[pos.from,pos.to]:[],arrows,(window.__lastCur===cur-1&&pos.from)?{anim:{from:pos.from,to:pos.to}}:{});window.__lastCur=cur;evbar(cur?pos.ev:0.3);
+ document.getElementById('now').textContent=`${moveLabel(cur)}  ${cur?fmt(pos.ev):''}`;
+ const nx=NARP.get(cur);if(nx&&(view==='nar'||!m)){const d=D[cur].dec;const n=document.getElementById('note');n.className='note nar';
+  const bestR=move(parseFen(pos.fen),d.moves[0][0]);boardSvg(pos.fen,pos.from?[pos.from,pos.to]:[],[{from:bestR.from,to:bestR.to,c:'var(--best)'}]);
+  n.innerHTML=`<div class="kind">Narrow decision · ${d.ok?P.n+' found it':P.n+' missed it'}</div><h2>Move ${nx.n} · ${nx.t}</h2><p class="evline">Green arrow: the engine's best move. Want to try it yourself first? Press Practice.</p>${narBody(nx)}`;bindLines(n,nx);
+  document.querySelectorAll('.mv').forEach(e=>e.classList.toggle('cur',+e.dataset.p===cur));document.querySelectorAll('.tabrow button').forEach(e=>e.classList.toggle('on',+e.dataset.p===cur&&(e.closest('#tabsNar')?true:false)));drawEv();return}
+ const n=document.getElementById('note');n.className='note'+(m&&m.kind==='plan'?' plan':m&&m.kind==='tension'?' tens':'');
+ if(m){n.innerHTML=`<div class="kind">${m.kind==='plan'?'Plan / decision':m.kind==='tension'?'Tension story':'Turning point'}</div><h2>${m.t}</h2><p class="evline"><span style="color:var(--best);font-weight:700">Green arrow: ${m.bestSan}</span>${m.played&&!m.bestSan.includes('found')?` · <span style="color:var(--bad);font-weight:700">red: game move ${Math.ceil((cur+1)/2)}.${cur%2?'..':''}${m.played}</span>`:''} · ${m.ev}</p><h4>What happened</h4><p>${m.what}</p><h4>Why it matters</h4><p>${m.why}</p>${decHtml(cur)}<div class="rule"><b>Remember:</b> ${m.rule}</div><div class="lbtns">${m.lines.map((l,i)=>`<button data-l="${i}">▶ ${l.label}</button>`).join('')}</div>${thHtml(cur)}`;
+  n.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLine(m,m.lines[+b.dataset.l]));bindTh(n,cur)}
+ else{const k=M.find(x=>x.ply>cur);n.innerHTML=`<div class="kind">Game move</div><h2>${moveLabel(cur)}</h2><p>Engine: ${cur?fmt(pos.ev):'+0.40 after 1.e4'}${pos.mk&&['?','??','?!'].includes(pos.mk)?` · marked <b style="color:var(--bad)">${pos.mk}</b>`:''}</p>${decHtml(cur)}<p class="evline">${k?`Next coaching moment: ${k.t}. Press ▶ or tap a tab above.`:P.gameover}</p>`}
+ document.querySelectorAll('.mv').forEach(e=>e.classList.toggle('cur',+e.dataset.p===cur));
+ document.querySelectorAll('.tabrow button').forEach(e=>e.classList.toggle('on',+e.dataset.p===cur));
+ const c=document.querySelector('.mv.cur');if(c){const sh=c.closest('.sheet');const t=c.offsetTop-sh.offsetTop;if(t<sh.scrollTop||t>sh.scrollTop+sh.clientHeight-30)sh.scrollTop=t-60}
+ drawEv()}
+function startLine(m,l){const st0=l.from??m.ply;const f0=(l.from==null&&m.fen)?m.fen:D[st0].fen;let s=parseFen(f0);const steps=[{fen:f0}];
+ for(const san of l.san){const r=move(s,san);s=r.n;steps.push({fen:fen(s,1),from:r.from,to:r.to,san})}
+ line={steps,i:1,ply:st0,label:l.label};drawLine();document.getElementById('linebar').classList.add('show')}
+function drawLine(){const st=line.steps[line.i];boardSvg(st.fen,st.from?[st.from,st.to]:[],[]);
+ document.getElementById('lblabel').textContent=line.label+':';
+ const startN=Math.ceil((line.ply+1)/2),blackFirst=line.ply%2===1;
+ document.getElementById('sanline').innerHTML=line.steps.slice(1).map((x,i)=>{const pl=line.ply+i+1;const num=pl%2?`${Math.ceil(pl/2)}. `:(i===0?`${Math.ceil(pl/2)}... `:'');return `<span class="${i+1===line.i?'cur':''}">${num}${x.san}</span>`}).join(' ');
+ document.getElementById('now').textContent='Engine line'}
+function exitLine(){line=null;document.getElementById('linebar').classList.remove('show');if(TH.on){thBoard();thNote();if(TH.picked){const x=PLAN[TH.idx];}return}if(PR.on){boardSvg(IFEN(PS()[PR.idx]),[],[]);return}draw()}
+document.getElementById('lprev').onclick=()=>{if(line){line.i=Math.max(0,line.i-1);drawLine()}};
+document.getElementById('lnext').onclick=()=>{if(line){line.i=Math.min(line.steps.length-1,line.i+1);drawLine()}};
+document.getElementById('lexit').onclick=exitLine;
+function go(p){if(TH.on){TH.on=false;thButtons()}if(PR.on)stopPractice();if(EX.on){EX.on=false;showEx()}UI.sel=null;if(line){line=null;document.getElementById('linebar').classList.remove('show')}cur=Math.max(0,Math.min(D.length-1,p));draw()}
+const tab=m=>`<button data-p="${m.ply}">${m.t.split(' · ')[0]}<br><small>${m.t.split(' · ')[1]}</small></button>`;
+document.getElementById('tabsWif').innerHTML=WIF.map((x,i)=>`<button data-i="${i}">${x.tempt?`If ${x.n}...${x.tempt}?`:`Move ${x.n} as Black`} · ${x.steps.length} moves<br><small>${x.t}</small></button>`).join('');
+document.getElementById('tabsWif').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();PSET='wif';PR.res=PR.res||{};PR.idx=+b.dataset.i;startPractice(false)};
+document.getElementById('tabsNar').innerHTML=NAR.map(x=>`<button data-p="${x.p}" class="${D[x.p].dec.ok?'':'miss'}">Move ${x.n}${D[x.p].dec.ok?'':' ✗'}<br><small>${x.t}</small></button>`).join('');
+document.getElementById('tabsTurn').innerHTML=M.filter(m=>m.kind==='turn').map(tab).join('');
+document.getElementById('tabsPlan').innerHTML=M.filter(m=>m.kind==='plan').map(tab).join('');if(!M.some(m=>m.kind==='plan'))document.getElementById('tabsPlan').previousElementSibling.style.display='none';
+
+document.querySelectorAll('.tabrow:not(#tabsWif):not(#tabsChoose):not(#tabsViz)').forEach(t=>t.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(PR.on)stopPractice();view=t.id==='tabsNar'?'nar':'moment';go(+b.dataset.p);const nt=document.getElementById('note');const r=nt.getBoundingClientRect();if(r.top<0||r.top>innerHeight*0.6)nt.scrollIntoView({block:'start',behavior:'smooth'})});
+const mplies=new Map(M.filter(m=>m.kind!=='tension').map(m=>[m.ply+1,m.kind]));
+let s='';for(let i=1;i<D.length;i+=2){const q=k=>{const x=D[k];if(!x)return'';const tag=['?','??','?!'].includes(x.mk)?x.mk:'';const k2=mplies.get(k);
+ return `<span class="mv" data-p="${k}">${x.san}${tag?` <span class="q">${tag}</span>`:''}${k2?`<span class="dot" style="background:${k2==='plan'?'var(--plan)':'var(--bad)'}"></span>`:''}</span>`};
+ s+=`<tr><td class="n">${(i+1)/2}.</td><td>${q(i)}</td><td>${q(i+1)}</td></tr>`}
+const T=document.getElementById('sheet');T.innerHTML=s;T.onclick=e=>{const m=e.target.closest('.mv');if(m)go(+m.dataset.p)};
+document.getElementById('first').onclick=()=>go(0);document.getElementById('last').onclick=()=>go(D.length-1);
+document.getElementById('prev').onclick=()=>PR.on?pview(-1):EX.on?document.getElementById('exundo').click():line?document.getElementById('lprev').click():go(cur-1);
+document.getElementById('next').onclick=()=>PR.on?pview(1):line?document.getElementById('lnext').click():go(cur+1);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){document.getElementById('prev').click();e.preventDefault()}if(e.key==='ArrowRight'){document.getElementById('next').click();e.preventDefault()}if(e.key==='Escape'&&line)exitLine()});
+function drawEv(){const W=EV.clientWidth,H=EV.clientHeight;if(!W)return;const cl=v=>Math.max(-6,Math.min(6,v));const pad=8;
+ const X=i=>pad+(W-2*pad)*i/(D.length-1),Y=v=>H/2-cl(v)/6*(H/2-pad);
+ const pts=D.map((d,i)=>[X(i),Y(i?d.ev:0.3)]);const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+ let h=`<rect width="${W}" height="${H}" fill="#403d39"/><path d="${path}L${X(D.length-1)} ${H}L${X(0)} ${H}Z" fill="#f4f4f2"/>`;
+ h+=`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#8a8782" stroke-dasharray="3 3"/>`;
+ M.forEach(m=>{const y=Y(D[m.ply].ev);h+=`<circle cx="${X(m.ply)}" cy="${y}" r="5.5" style="fill:${m.kind==='plan'?'var(--plan)':'var(--bad)'}" stroke="#fff" stroke-width="1.5"/>`});
+ h+=`<line x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#e8b400" stroke-width="2"/>`;
+ EV.innerHTML=h;drawTn();EV.onclick=e=>{const r=EV.getBoundingClientRect();go(Math.round((e.clientX-r.left-pad)/(W-2*pad)*(D.length-1)))}}
+const TN=document.getElementById('tn');
+__WHY__
+const fmtE=v=>Math.abs(v)>=50?(v>0?'mate':'gets mated'):(v>0?'+':'')+v.toFixed(2);
+function decHtml(p,noWhy){return '';const d=D[p]&&D[p].dec;if(!d)return'';const n=Math.floor(p/2)+1;
+ const kind=d.narrow?(d.ok?'<b style="color:#2e9e57">Narrow decision, and ${P.n} found a safe move.</b>':'<b style="color:#d64541">Narrow decision, and ${P.n} missed it.</b>'):(d.ok===false?'<b style="color:#e08a1e">Many safe moves, but ${P.n} drifted.</b>':'Many safe moves here.');
+ const Wp=v=>50+50*(2/(1+Math.exp(-0.368208*v))-1),b0=Wp(d.moves[0][1]);const alts=d.moves.map(([m,v])=>{const dr=b0-Wp(v);return `<li>${MV(p,m)} ${fmtE(v)}${dr>=15?' <b style="color:#d64541">loses</b>':dr>5?' <b style="color:#e08a1e">worse</b>':' <span style="color:#2e9e57">safe</span>'}</li>`}).join('');
+ return `<h4>${P.pos} choice at move ${n}</h4><p>${kind} Safe moves among the engine's top ${d.topn}: <b>${d.safe}</b>. ${P.subj} played ${MV(p,D[p+1].san)}.</p>${WHY[n]&&!noWhy?`<p>${WHY[n]}</p>`:''}<ul class="alts">${alts}</ul>`}
+const DEC=D.map((d,i)=>[i,d.dec]).filter(x=>x[1]);
+{const nar=DEC.filter(([p,d])=>d.narrow&&d.ok!==null);const found=nar.filter(([p,d])=>d.ok).length;
+ const wide=DEC.filter(([p,d])=>!d.narrow&&d.ok===false);
+ document.getElementById('decCard').innerHTML=`<div class="kind">Decision report</div><h2>${P.n} passed ${found} of ${nar.length} narrow decisions</h2><p>A narrow decision is a position where only one or two moves keep the game, so a natural-looking alternative would ruin it. Most of these barely move the evaluation when you get them right, which is why normal reviews skip them.</p><p class="evline">${P.decnote(wide.length)}</p><div class="chips">${nar.map(([p,d])=>`<button class="${d.ok?'ok':'miss'}" data-p="${p}">${MV(p,D[p+1].san)}</button>`).join('')}</div>`;
+ document.querySelector('#decCard .chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(PR.on)stopPractice();view='nar';go(+b.dataset.p)}}
+function drawTn(){const W=TN.clientWidth,H=TN.clientHeight;if(!W)return;const pad=8;
+ const X=i=>pad+(W-2*pad)*i/(D.length-1),bw=Math.max(4,(W-2*pad)/(D.length-1)*1.6);
+ let h=`<rect width="${W}" height="${H}" style="fill:var(--card)"/>`;
+ for(let k=1;k<=5;k++){const y=H-8-(H-22)*k/5;h+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="rgba(128,128,128,.15)"/>`}
+ h+=`<text x="6" y="12" font-size="11" style="fill:var(--mute)">5+ safe</text><text x="6" y="${H-10}" font-size="11" style="fill:var(--mute)">1 safe</text>`;
+ DEC.forEach(([p,d])=>{const hgt=(H-22)*d.safe/5;const c=d.narrow?(d.ok===false?'#d64541':'#2e9e57'):(d.ok===false?'#e08a1e':'#9a968f');
+  h+=`<rect x="${X(p)-bw/2}" y="${H-8-hgt}" width="${bw}" height="${hgt}" rx="2" fill="${c}"/>`});
+ h+=`<line x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="#e8b400" stroke-width="2"/>`;
+ TN.innerHTML=h;TN.onclick=e=>{const r=TN.getBoundingClientRect();const x=e.clientX-r.left;let best=null,bd=1e9;DEC.forEach(([p])=>{const dd=Math.abs(X(p)-x);if(dd<bd){bd=dd;best=p}});if(best!==null)go(best)}}
+const ro=new ResizeObserver(drawEv);ro.observe(EV);ro.observe(TN);
+__PLANS__
+__THINK__
+if(P.flip)setPlayers();
+draw();
+}
+</script></body></html>

@@ -1,0 +1,109 @@
+[
+ {
+  "game": "1858-paul-morphy-duke-karl-count-isouard",
+  "p": 12,
+  "title": "Morphy vs Duke Karl / Count Isouard, Paris 1858 \u00b7 move 7",
+  "ctx": "White to move. White is ahead in development; Black has not castled and the queen on f3 and bishop on c4 already look at f7.",
+  "fen": "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 0 1",
+  "side": "w",
+  "n": 7,
+  "last": {
+   "from": "g8",
+   "to": "f6",
+   "san": "Nf6"
+  },
+  "gameMove": "Qb3",
+  "cands": [
+   {
+    "san": "Qb3",
+    "ev": 2.66,
+    "line": [
+     "Qb3",
+     "Bc5",
+     "Bxf7+",
+     "Ke7"
+    ],
+    "why": "A quiet double threat: the queen attacks the undefended b7 pawn and lines up behind the c4 bishop on the f7 diagonal (a battery).",
+    "game": true,
+    "label": ""
+   },
+   {
+    "san": "O-O",
+    "ev": 1.18,
+    "line": [
+     "O-O",
+     "Bc5",
+     "Nc3"
+    ],
+    "why": "",
+    "game": false,
+    "label": ""
+   },
+   {
+    "san": "Nd2",
+    "ev": 1.02,
+    "line": [
+     "Nd2",
+     "Qd7",
+     "a4"
+    ],
+    "why": "",
+    "game": false,
+    "label": ""
+   },
+   {
+    "san": "Bg5",
+    "ev": 0.99,
+    "line": [
+     "Bg5",
+     "Bb4+",
+     "c3"
+    ],
+    "why": "",
+    "game": false,
+    "label": ""
+   }
+  ],
+  "ideas": [
+   {
+    "id": "a",
+    "t": "f7 is Black's weak point: the c4 bishop already attacks it.",
+    "sq": [
+     "f7"
+    ],
+    "ar": [
+     [
+      "c4",
+      "f7"
+     ]
+    ]
+   },
+   {
+    "id": "b",
+    "t": "7.Qb3 attacks b7, which nothing defends, and stands behind the c4 bishop: if the bishop takes on f7, the queen backs it up.",
+    "line": [
+     "Qb3"
+    ],
+    "ar": [
+     [
+      "b3",
+      "b7"
+     ],
+     [
+      "c4",
+      "f7"
+     ]
+    ]
+   },
+   {
+    "id": "c",
+    "t": "Black cannot cover both: 7...Qe7 (the game) guards f7 but lets the queen keep the pressure.",
+    "line": [
+     "Qb3",
+     "Qe7"
+    ]
+   }
+  ],
+  "opp": "...Qe7 or ...Qd7 to cover f7."
+ }
+]

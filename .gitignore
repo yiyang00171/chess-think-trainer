@@ -1,0 +1,7 @@
+# Personal games, answer keys and built pages stay out of the repo
+data/
+out/
+config.json
+node_modules/
+*.log
+.DS_Store

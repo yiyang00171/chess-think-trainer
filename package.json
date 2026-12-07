@@ -1,0 +1,12 @@
+{
+  "name": "chess-think-trainer",
+  "version": "0.1.0",
+  "description": "Turn your own chess games into engine-verified practice puzzles. Stockfish finds and checks the moments; an LLM reads your reasons.",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "example:practice": "node tools/build-practice.js examples/opera-game/keys.json --out out/example-practice.html --title \"Example: Opera Game\"",
+    "example:review": "node tools/build-review.js examples/opera-game/1858-paul-morphy-duke-karl-count-isouard.json examples/opera-game/notes.json --threats examples/opera-game/threats.json --out out/example-review.html"
+  }
+}

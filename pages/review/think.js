@@ -1,0 +1,47 @@
+// ---- Think-it-through modes: Choose your plan + Visualize ----
+const TH={on:false,set:'plan',idx:0,res:{},miss:{},picked:null,wrong:[],peek:false,done:false};
+const THS=()=>TH.set==='plan'?PLAN:VIZ;
+const mvNo=(p,i)=>{const pl=p+i+1;return pl%2?`${Math.ceil(pl/2)}.`:(i===0?`${Math.ceil(pl/2)}...`:'')};
+const lineTxt=(p,l)=>l.map((s,i)=>`${mvNo(p,i)}${s}`).join(' ').replace(/(\d+\.)\s/g,'$1');
+function hsh(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%100003;return h}
+function optOrder(x){return x.opts.map((o,i)=>i).sort((a,b)=>hsh(x.id+x.opts[a])-hsh(x.id+x.opts[b]))}
+function thButtons(){const on=TH.on;document.getElementById('pstart').textContent=on?'■ Stop practice':(PR.on?'■ Stop practice':'▶ Play the __NARN__ game puzzles');document.getElementById('pwif').style.display=on||PR.on?'none':''}
+function thStars(){return `<div class="prog">${THS().map((x,i)=>{const r=TH.res[TH.set+x.id];const cls=r==='first'?'gold':r==='retry'?'silver':r==='ok'?'seen':(TH.miss[TH.set+x.id]?'tried':'');return `<span class="${cls}${i===TH.idx?' now':''}">${r==='first'?'★':r==='retry'?'☆':r==='ok'?'✓':''}</span>`}).join('')}</div>`}
+function startThink(set,idx){if(PR.on)stopPractice();if(EX.on){EX.on=false;showEx()}if(line){line=null;document.getElementById('linebar').classList.remove('show')}
+ UI.sel=null;TH.on=true;TH.set=set;TH.idx=idx||0;TH.picked=null;TH.wrong=[];TH.peek=false;TH.done=false;FLIP=!!P.flip;setPlayers();thButtons();thBoard();thNote();
+ thScroll()}
+function thScroll(){const nt=document.getElementById('note');const r=nt.getBoundingClientRect();if(innerWidth<=820||r.top<0||r.top>innerHeight*0.6)nt.scrollIntoView({block:'start'})}
+function stopThink(){TH.on=false;thButtons();draw()}
+function thBoard(){const x=THS()[TH.idx];const p=D[x.p];cur=x.p;boardSvg(p.fen,p.from?[p.from,p.to]:[],[]);evbar(0);document.querySelector('#evbar b').textContent='?';
+ const who=x.p%2?'Black':'White';document.getElementById('now').textContent=TH.set==='plan'?`Move ${Math.ceil((x.p+1)/2)}, ${who} to move`:'Don\'t move the pieces: calculate';drawEv()}
+function thNext(){if(TH.idx<THS().length-1){TH.idx++;TH.picked=null;TH.wrong=[];TH.peek=false;TH.done=false;thBoard();thNote();thScroll()}else{thFinish();thScroll()}}
+function thFinish(){const n=document.getElementById('note');const v=THS().map(x=>TH.res[TH.set+x.id]);const g=v.filter(r=>r==='first').length,s=v.filter(r=>r==='retry'||r==='ok').length;
+ n.innerHTML=`${thStars()}<div class="kind">${TH.set==='plan'?'Choose your plan':'Visualize'} complete</div><h2>${g} ⭐, ${s} ${TH.set==='plan'?'good but not best':'on a retry or after peeking'}</h2><p>${TH.set==='plan'?'The goal isn\'t to remember these answers. It\'s the habit: list 2 or 3 candidates, find the opponent\'s best reply to each, then compare.':'Calculation is a muscle. Try the ones without a gold star again tomorrow, out loud, without peeking.'}</p><div class="lbtns"><button id="tagain">↺ Start again</button><button id="tother">${TH.set==='plan'?'Try Visualize ▶':'Try Choose your plan ▶'}</button><button id="tstop">Back to the game</button></div>`;
+ document.getElementById('tagain').onclick=()=>{THS().forEach(x=>{delete TH.res[TH.set+x.id];delete TH.miss[TH.set+x.id]});startThink(TH.set,0)};
+ document.getElementById('tother').onclick=()=>startThink(TH.set==='plan'?'viz':'plan',0);document.getElementById('tstop').onclick=stopThink}
+function thPick(san,mv){const x=PLAN[TH.idx];const c=x.cands.find(c=>c.san===san.replace(/[+#]/g,''));const fenNow=D[x.p].fen;
+ if(!c){tone('bad');shake();boardSvg(fenNow,[],[]);const w=document.getElementById('thmsg');if(w)w.innerHTML=`<p class="verdict meh">${san} is a legal idea, but it isn't one of the three candidates. Compare these three first.</p>`;return}
+ const r=mv?mv:(()=>{const q=move(parseFen(fenNow),c.san);return {from:q.from,to:q.to,mv:{n:q.n},animate:true}})();
+ boardSvg(fen(r.mv.n,1),[r.from,r.to],[],r.animate?{anim:{from:r.from,to:r.to}}:{});tone('move');TH.picked=c.san;
+ const best=x.cands.reduce((a,b)=>a.ev>b.ev?a:b);const d=WinP(best.ev)-WinP(c.ev);const K=TH.set+x.id;
+ TH.res[K]=c===best?'first':d<=5?'ok':(TH.miss[K]=true,undefined);setTimeout(()=>{tone(c===best||d<=5?'good':'bad');thNote()},400)}
+function thNote(){const n=document.getElementById('note');const x=THS()[TH.idx];const L=THS().length;n.className='note '+(TH.set==='plan'?'plan':'nar');
+ if(TH.set==='plan'){const N=Math.ceil((x.p+1)/2);const sorted=[...x.cands].sort((a,b)=>b.ev-a.ev);const best=sorted[0];
+  if(!TH.picked){n.innerHTML=`${thStars()}<div class="kind">Choose your plan ${TH.idx+1} of ${L} · from ${P.game}, move ${N}</div><h2>${x.t}</h2><p class="big">${x.ask}</p><div class="calc"><b>Calculate before you choose.</b> For each candidate: (1) what does it attack or change? (2) what is the opponent's best reply? (3) after that, who is happier? ${x.think}</div>${x.cands.map(c=>`<button class="cand" data-c="${c.san}"><b>${MV(x.p,c.san)}</b>${c.label?` <span class="tip">${c.label}</span>`:''}</button>`).join('')}<p class="tip">Tap a candidate, or play it on the board. The engine's verdict and every line are shown after you choose.</p><div id="thmsg"></div><div class="lbtns"><button id="tskip">Skip ▶</button></div>`;
+   n.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>thPick(b.dataset.c));document.getElementById('tskip').onclick=thNext;return}
+  const mine=x.cands.find(c=>c.san===TH.picked);const d=WinP(best.ev)-WinP(mine.ev);
+  const verdict=mine===best?`<p class="verdict good">⭐ ${MV(x.p,mine.san)} is the strongest plan here.</p>`:d<=5?`<p class="verdict meh">✓ ${MV(x.p,mine.san)} is fine, almost as good as the best (${MV(x.p,best.san)}).</p>`:`<p class="verdict bad">✗ ${MV(x.p,mine.san)} is a real step down. The best plan was ${MV(x.p,best.san)}.</p>`;
+  n.innerHTML=`${thStars()}<div class="kind">Choose your plan ${TH.idx+1} of ${L} · move ${N}</div><h2>${x.t}</h2>${verdict}<p class="tip">Play through each line and check your calculation: did you see the opponent's reply?</p>${sorted.map((c,i)=>`<div class="cand${c===best?' best':''}${c===mine?' mine':''}"><span class="ev">${fmtE(c.ev)}</span><b>${MV(x.p,c.san)}</b>${c.label?` · ${c.label}`:''} ${c===best?'· best':''}${c.game?' · <i>'+P.lc+' played this</i>':''}${c===mine?' · your choice':''}<p style="margin:6px 0">${c.why}</p><div class="lbtns" style="margin-top:4px"><button data-pl="${i}">▶ ${lineTxt(x.p,c.line)}</button></div></div>`).join('')}<p class="evline">Evals: Stockfish, from the side to move (+ means that side is better).</p><div class="lbtns"><button id="tnext" class="cta">${TH.idx===L-1?'Finish':'Next ▶'}</button></div>`;
+  n.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const c=sorted[+b.dataset.pl];startLine({ply:x.p},{label:MV(x.p,c.san),san:c.line})});document.getElementById('tnext').onclick=thNext;return}
+ // visualize
+ const K=TH.set+x.id;const ord=optOrder(x);const solved=TH.done;
+ n.innerHTML=`${thStars()}<div class="kind">Visualize ${TH.idx+1} of ${L} · from ${P.game}, move ${Math.ceil((x.p+1)/2)}</div>${x.line.length?`<h2>Calculate without moving</h2><p class="tip">Start from the position on the board. Picture each move, one at a time.</p><p class="vline">${lineTxt(x.p,x.line)}</p>`:`<h2>Read the position</h2><p class="tip">No moves to play: look at the pawns, the open files and each piece's squares.</p>`}<p class="big">${x.q}</p>${ord.map((k,j)=>`<button class="opt${solved&&k===x.ans?' right':''}${TH.wrong.includes(k)?' wrong':''}" data-o="${k}" ${solved||TH.wrong.includes(k)?'disabled':''}>${'ABCD'[j]}. ${x.opts[k]}</button>`).join('')}<div id="vres">${solved?`<p class="verdict good">${TH.res[K]==='first'?'⭐ Correct, first try!':'☆ Correct!'}</p><p>${x.why}</p>`:(TH.wrong.length?'<p class="verdict bad">✗ Not that one. Picture the moves again, one at a time.</p>':'')}</div><div class="lbtns">${solved?`${x.line.length?'<button id="vwatch">▶ Watch the line on the board</button>':''}<button id="tnext" class="cta">${TH.idx===L-1?'Finish':'Next ▶'}</button>`:`${x.line.length?'<button id="vpeek">👀 Peek: step through the line</button>':''}<button id="tskip">Skip ▶</button>`}</div>`;
+ n.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=+b.dataset.o;if(k===x.ans){TH.done=true;TH.res[K]=(TH.wrong.length||TH.peek)?'retry':'first';tone('good')}else{TH.wrong.push(k);TH.miss[K]=true;tone('bad');shake()}thNote()});
+ const g=id=>document.getElementById(id);const watch=()=>{startLine({ply:x.p},{label:'The line',san:x.line});line.i=line.steps.length-1;drawLine()};
+ if(g('vpeek'))g('vpeek').onclick=()=>{TH.peek=true;TH.miss[K]=true;startLine({ply:x.p},{label:'Peek',san:x.line})};if(g('vwatch'))g('vwatch').onclick=watch;
+ if(g('tskip'))g('tskip').onclick=thNext;if(g('tnext'))g('tnext').onclick=thNext}
+document.getElementById('pplan').onclick=()=>startThink('plan',0);document.getElementById('pviz').onclick=()=>startThink('viz',0);
+document.getElementById('tabsChoose').innerHTML=PLAN.map((x,i)=>`<button data-i="${i}">Plan · move ${Math.ceil((x.p+1)/2)}<br><small>${x.t}</small></button>`).join('');
+document.getElementById('tabsViz').innerHTML=VIZ.map((x,i)=>`<button data-i="${i}">${x.line.length?`Visualize · ${x.line.length} moves`:'Read the position'}<br><small>from move ${Math.ceil((x.p+1)/2)}</small></button>`).join('');
+document.getElementById('tabsChoose').onclick=e=>{const b=e.target.closest('button');if(b)startThink('plan',+b.dataset.i)};
+document.getElementById('tabsViz').onclick=e=>{const b=e.target.closest('button');if(b)startThink('viz',+b.dataset.i)};
