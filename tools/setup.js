@@ -21,7 +21,8 @@ const dataDir=path.join(root,cfg.dataDir||'data');fs.mkdirSync(dataDir,{recursiv
 const arc=opt('--data');
 if(arc){if(!fs.existsSync(arc))fail('data archive not found: '+arc);else{
  // the archive holds a top-level data/ folder; extract into the repo root without overwriting existing files
- const r=cp.spawnSync('tar',['-xzkf',path.resolve(arc),'-C',root],{encoding:'utf8'});
+ // run tar from the archive's folder with a bare file name: GNU tar (e.g. Git for Windows) reads "C:\..." as a remote host
+ const r=cp.spawnSync('tar',['-xzkf',path.basename(arc),'-C',root],{cwd:path.dirname(path.resolve(arc)),encoding:'utf8'});
  r.status===0?ok('private data extracted into '+dataDir):warn('tar reported: '+(r.stderr||'').trim().split('\n').slice(-1)[0]+' (existing files were kept)')}}
 const notes=opt('--notes');const nd=path.join(dataDir,'NOTES.md');
 if(notes){if(!fs.existsSync(notes))fail('notes file not found: '+notes);else if(fs.existsSync(nd))ok('data/NOTES.md exists (kept)');else{fs.copyFileSync(notes,nd);ok('notes copied to data/NOTES.md')}}
