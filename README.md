@@ -18,7 +18,8 @@ Design: see `docs/design.md`.
 Requires Node.js 18+. No packages to install.
 
 ```bash
-cp config.example.json config.json          # edit names, engines, titles
+node tools/setup.js --stockfish /path/to/stockfish   # creates config.json, builds the examples
+# or by hand: cp config.example.json config.json
 npm run example:practice                    # -> out/example-practice.html
 npm run example:review                      # -> out/example-review.html
 ```

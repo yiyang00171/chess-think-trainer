@@ -2,6 +2,13 @@
 
 Read README.md and docs/design.md first. Data formats are in docs/.
 
+## First-time setup on a new machine
+If `config.json` is missing, set the machine up before anything else:
+1. Ask the user for (a) the path to a native Stockfish binary, (b) an optional private-data archive (.tgz),
+   (c) an optional personal notes file. Never guess these paths; never ask for passwords or tokens.
+2. Run `node tools/setup.js --stockfish <path> [--data <archive>] [--notes <file>]` and show the [OK]/[WARN]/[FAIL] lines.
+3. If it fails, fix the cause (ask before installing anything), then run it again.
+
 ## Rules
 - Never invent chess facts. Every move, line, threat and eval in an answer key or page text must come from an
   engine run or be checked by code (lib/chess-lib.js, lib/san.js). Replay every line; check every arrow and
